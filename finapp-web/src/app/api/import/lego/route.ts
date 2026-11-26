@@ -9,12 +9,14 @@ function num(s: string): number {
   return parseFloat(s.replace(/[€\s,]/g, '')) || 0;
 }
 
-// pdf-parse concatenates the columns with no spaces:
+// Row = SET | Name+Theme | €Retail | €Paid | €Value | New | Used | Growth% [| Pieces | Retirement]
+// pdfjs keeps spaces between columns:
+//   "10284-1 Camp Nou Icons / Buildings €329.99 €197.99 €460.76 1 0 132.72 5,509 Dec 2022"
+// The old pdf-parse output glued them (single-digit New/Used):
 //   "10284-1Camp NouIcons / Buildings€329.99€197.99€473.9710139.39"
-// = SET | Name+Theme | €Retail | €Paid | €Value | New(1 digit) | Used(1 digit) | Growth%
-// Amounts have 2 decimals; New/Used are single digits; growth is the trailing decimal.
+// Both are accepted; trailing Pieces/Retirement columns are ignored.
 const ROW_RE =
-  /^(\d{3,7}-\d+)(.+?)€([\d,]+\.\d{2})€([\d,]+\.\d{2})€([\d,]+\.\d{2})(\d)(\d)(-?[\d,]*\.\d+)$/;
+  /^(\d{3,7}-\d+) ?(.+?) ?€([\d,]+\.\d{2}) ?€([\d,]+\.\d{2}) ?€([\d,]+\.\d{2}) ?(\d+?) ?(\d+?) ?(-?[\d,]*\.\d+)(?:\s.*)?$/;
 
 function parseLegoPdf(text: string) {
   const records = [];
