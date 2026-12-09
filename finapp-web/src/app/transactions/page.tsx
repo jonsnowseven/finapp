@@ -316,6 +316,17 @@ export default function TransactionsPage() {
             {types.map(t => <option key={t} value={t}>{t}</option>)}
           </select>
         </div>
+
+        {!loading && (
+          <div className="flex flex-col items-end ml-auto">
+            <span className="label-caps text-gray-400 dark:text-ink-muted mb-1">
+              Total · {filteredTransactions.length} transaction{filteredTransactions.length === 1 ? '' : 's'}
+            </span>
+            <span className={`font-num text-2xl font-semibold text-gray-900 dark:text-white ${hidden ? 'blur-sm select-none' : ''}`}>
+              {money(filteredTransactions.reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0))}
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Chart */}
@@ -399,19 +410,6 @@ export default function TransactionsPage() {
                   ))
                 )}
               </tbody>
-              {filteredTransactions.length > 0 && (
-                <tfoot>
-                  <tr className="bg-gray-50 dark:bg-surface-2 border-t border-gray-200 dark:border-line text-sm">
-                    <td colSpan={5} className="p-4 label-caps text-gray-500 dark:text-ink-muted">
-                      Total · {filteredTransactions.length} transaction{filteredTransactions.length === 1 ? '' : 's'}
-                    </td>
-                    <td className="p-4 text-right font-num font-semibold text-gray-900 dark:text-white">
-                      {money(filteredTransactions.reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0))}
-                    </td>
-                    <td className="p-4"></td>
-                  </tr>
-                </tfoot>
-              )}
             </table>
           </div>
         </div>
