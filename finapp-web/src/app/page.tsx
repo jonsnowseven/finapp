@@ -14,7 +14,8 @@ import Holdings, { type Holding } from '../components/today/Holdings';
 import { reportError } from '../lib/devError';
 
 interface PlanInputs {
-  fire?: { amount: number; period: 'month' | 'year'; swr: number };
+  profile?: { birthDate?: string; netSalary?: number; salaryPeriod?: 'month' | 'year' };
+  fire?: { amount: number; period: 'month' | 'year'; swr: number; inflation?: number; retYears?: number };
   // annualPct is the Euribor part only; the rate you pay is annualPct + spread.
   mortgage?: { balance: number; annualPct: number; payment: number; spread?: number; remainingMonths?: number };
   rows?: Record<string, { monthly?: number }>;
@@ -54,11 +55,11 @@ export default function HomePage() {
   const [plan, setPlan] = useState<PlanInputs>({});
   useEffect(() => {
     const read = (k: string) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? undefined; } catch { return undefined; } };
-    setPlan({ fire: read('finapp_fire'), mortgage: read('finapp_mortgage'), rows: read('finapp_forecast_rows') });
-    Promise.resolve(supabase.from('forecast_settings').select('fire, mortgage, rows').limit(1).maybeSingle())
+    setPlan({ profile: read('finapp_profile'), fire: read('finapp_fire'), mortgage: read('finapp_mortgage'), rows: read('finapp_forecast_rows') });
+    Promise.resolve(supabase.from('forecast_settings').select('profile, fire, mortgage, rows').limit(1).maybeSingle())
       .then(({ data, error }) => {
         if (error) reportError('forecast_settings (today) load', error);
-        if (data) setPlan((p) => ({ fire: data.fire ?? p.fire, mortgage: data.mortgage ?? p.mortgage, rows: data.rows ?? p.rows }));
+        if (data) setPlan((p) => ({ profile: data.profile ?? p.profile, fire: data.fire ?? p.fire, mortgage: data.mortgage ?? p.mortgage, rows: data.rows ?? p.rows }));
       })
       .catch((err) => reportError('forecast_settings (today) load', err));
   }, []);
@@ -98,14 +99,13 @@ export default function HomePage() {
   const [copied, setCopied] = useState(false);
 
   // PII-free Markdown summary (institutions + product themes only; no names,
-  // accounts, IBANs or emails) to paste into an AI assistant. Goals come from the
-  // Forecast page's locally-saved inputs; the AI can do the projections itself.
+  // accounts, IBANs or emails) to paste into an AI assistant. Uses the same synced
+  // plan inputs as the page above, never this device's cache, which can be stale.
   function buildReport(): string {
-    const read = (k: string) => { try { return JSON.parse(localStorage.getItem(k) || '{}'); } catch { return {}; } };
-    const profile = read('finapp_profile'), fireP = read('finapp_fire'), mort = read('finapp_mortgage');
+    const { profile = {}, fire: fireP, mortgage: mort } = plan;
 
     const monthlyNet = profile.salaryPeriod === 'year' ? (profile.netSalary || 0) / 12 : (profile.netSalary || 0);
-    const monthlyInvested = entityBalances.reduce((a, b) => a + (DEFAULT_MONTHLY_BUY[b.entity] ?? 0), 0);
+    const monthlyInvested = monthlyTotal;
     const rate = monthlyNet > 0 ? (monthlyInvested / monthlyNet) * 100 : null;
     const age = profile.birthDate ? Math.floor((Date.now() - new Date(profile.birthDate).getTime()) / (365.25 * 864e5)) : null;
     const totalInvested = entityBalances.reduce((a, b) => a + b.balance, 0);
@@ -128,7 +128,7 @@ export default function HomePage() {
     L.push(`- Total portfolio value: ${fmt(metrics.totalValue)}`);
     L.push(`- Total invested (cost basis): ${fmt(totalInvested)}`);
     L.push(`- Total fees paid: ${fmt(metrics.totalFees)}`);
-    if (fireP.amount > 0) {
+    if (fireP && fireP.amount > 0) {
       const annual = fireP.period === 'year' ? fireP.amount : fireP.amount * 12;
       const swr = (fireP.swr || 4) / 100;
       L.push('', '## FIRE');
@@ -136,9 +136,9 @@ export default function HomePage() {
       if (swr > 0) L.push(`- FIRE number (${(1 / swr).toFixed(0)}×): ${fmt(annual / swr)}`);
       L.push(`- Withdrawal rate: ${fireP.swr ?? 4}% · Inflation: ${fireP.inflation ?? 2}% · Retire in: ${fireP.retYears ?? 30}y`);
     }
-    if (mort.balance > 0) {
+    if (mort && mort.balance > 0) {
       L.push('', '## Mortgage (Crédito Habitação)');
-      L.push(`- Outstanding: ${fmt(mort.balance)} · Rate: ${(mort.annualPct + (mort.spread ?? 0)).toFixed(2)}% (Euribor ${mort.annualPct}% + spread ${mort.spread ?? 0}%) · Payment: ${fmt(mort.payment)}/month`);
+      L.push(`- Outstanding: ${fmt(mort.balance)} · Rate: ${(mort.annualPct + (mort.spread ?? 0)).toFixed(2)}% (Euribor ${mort.annualPct}% + spread ${mort.spread ?? 0}%) · Payment: ${fmt(mort.payment)}/month${mort.remainingMonths ? ` · Remaining: ${mort.remainingMonths} months` : ''}`);
     }
     const ex = cashflow;
     if (ex) {
