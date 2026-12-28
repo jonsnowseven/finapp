@@ -129,7 +129,8 @@ export function summarizeExpenses(
   const recent = sortedKeys.slice(-3), prior = sortedKeys.slice(-6, -3);
   const avg = (keys: string[]) => keys.length ? keys.reduce((a, k) => a + (byMonthExp[k] ?? 0), 0) / keys.length : null;
   const rAvg = avg(recent), pAvg = avg(prior);
-  const trendPct = (rAvg != null && pAvg != null && pAvg > 0) ? (rAvg - pAvg) / pAvg : null;
+  // Needs a full 3 prior months; comparing against one or two gives a misleading swing.
+  const trendPct = (prior.length === 3 && rAvg != null && pAvg != null && pAvg > 0) ? (rAvg - pAvg) / pAvg : null;
 
   const runwayMonths = opts.liquidSavings && avgMonthlyExpenses > 0 ? opts.liquidSavings / avgMonthlyExpenses : null;
 

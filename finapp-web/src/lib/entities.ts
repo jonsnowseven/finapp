@@ -43,7 +43,10 @@ export const DEFAULT_ANNUAL_RETURN: Record<string, number> = {
 export const defaultReturn = (entity: string) => DEFAULT_ANNUAL_RETURN[entity] ?? 7.0;
 
 // Default Portuguese tax (%) applied to GAINS at withdrawal, per entity. Editable in UI.
-//  - Equities/ETFs & crypto: 28% mais-valias.
+//  - Equities/ETFs: 19.6% — 28% mais-valias less the 30% exclusion for lots held 8+ years
+//    (25.2% at 2–5y, 22.4% at 5–8y, 28% under 2y). Long-horizon assumption; raise it for
+//    a short horizon.
+//  - Crypto: 0% when held 365+ days (28% before that).
 //  - PPR (Banco Invest, SGF): ~8% if held ≥5 years.
 //  - Aforro: 28% on interest.
 //  - Revolut Boosted: 0% here (modelled net — 28% already withheld at source).
@@ -53,9 +56,9 @@ export const DEFAULT_GAINS_TAX: Record<string, number> = {
   'Trade Republic Cash': 0, // modelled net (28% withheld at source)
   'Banco Invest':   8,
   'SGF':            8,
-  'Trade Republic': 28,
-  'DeGiro':         28,
-  'Kraken':         28,
+  'Trade Republic': 19.6,
+  'DeGiro':         19.6,
+  'Kraken':         0,
   'Lego':           0,  // collectible — no gains tax modelled
 };
 export const defaultTax = (entity: string) => DEFAULT_GAINS_TAX[entity] ?? 28;
@@ -69,7 +72,7 @@ export const DEFAULT_TER: Record<string, number> = {
   'Trade Republic Cash': 0,
   'Kraken':         0,
   'Trade Republic': 0.2,  // ETFs
-  'DeGiro':         0.2,  // ETFs (direct stocks: set to 0)
+  'DeGiro':         0,    // direct stocks — no fund fee
   'Banco Invest':   1.5,  // managed PPR
   'SGF':            1.5,  // managed PPR
   'Lego':           0,
@@ -79,16 +82,19 @@ export const defaultTer = (entity: string) => DEFAULT_TER[entity] ?? 0.2;
 // Default recurring monthly contribution (€) per entity, used to prefill the forecast.
 // Editable in the UI; falls back to history-detected amount for unlisted entities.
 export const DEFAULT_MONTHLY_BUY: Record<string, number> = {
-  'Aforro':         70,
+  'Aforro':         0,
   'Banco Invest':   146,
   'DeGiro':         0,
   'Kraken':         0,
-  'Revolut':        50,
+  'Revolut':        0,
   'Trade Republic Cash': 0, // internal cash pot, not a recurring contribution
   'Trade Republic': 1050,
-  'SGF':            50,
+  'SGF':            0,
   'Lego':           0,  // not a recurring contribution
 };
+
+// Savings available at short notice — what the emergency runway is measured on.
+export const LIQUID_ENTITIES = new Set(['Aforro', 'Revolut', 'Trade Republic Cash']);
 
 // Maps the asset_name stored by the Kraken importer to a Yahoo Finance EUR symbol,
 // used to value live crypto holdings. Keys match Kraken importer's ASSET_MAP names.
@@ -122,4 +128,5 @@ export const TR_EUR_SYMBOL: Record<string, string> = {
   'Core Stoxx Europe 600 EUR (Acc)':      'MEUD.PA', // Amundi Core Stoxx Europe 600, LU0908500753
   'Gold Miners USD (Acc)':                'G2X.DE',  // VanEck Gold Miners, IE00BQQP9F84
   'FTSE All-World USD (Acc)':             'VWCE.DE', // Vanguard FTSE All-World, IE00BK5BQT80
+  'Brent Crude Oil 3x Lev USD (Acc)':     '3BRL.MI', // WisdomTree Brent 3x Daily, IE00BMTM6D55 (Euronext Milan, EUR)
 };

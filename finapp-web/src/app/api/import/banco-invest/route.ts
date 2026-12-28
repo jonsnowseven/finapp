@@ -2,6 +2,7 @@ import { requireApiUser } from "../../../../lib/api-auth";
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { extractPdfText } from '../../../../lib/pdfText';
+import { lotKeyBuilder, staleDuplicates } from '../../../../lib/banco-invest';
 
 function ptNum(s: string): number {
   // Strip spaces (thousands sep like "3 710,95") and dots, comma → decimal.
@@ -71,7 +72,7 @@ function parseBancoInvestCsv(text: string): {
 
   const lotsHeaderIdx = rows.findIndex(r => /^TIPO$/i.test(r[0] ?? '') && /DATA/i.test(r[1] ?? ''));
   const records: ReturnType<typeof parseBancoInvestPdf> = [];
-  let rowIdx = 0;
+  const lotKey = lotKeyBuilder(account);
   if (lotsHeaderIdx >= 0) {
     for (let i = lotsHeaderIdx + 1; i < rows.length; i++) {
       const r = rows[i];
@@ -94,9 +95,8 @@ function parseBancoInvestCsv(text: string): {
         amount,
         currency: 'EUR',
         fees: 0,
-        source_document: `bancoinvest_${account}_${date}_${rowIdx}`,
+        source_document: lotKey(date, qty, price),
       });
-      rowIdx++;
     }
   }
 
@@ -151,7 +151,7 @@ function parseBancoInvestXlsx(buf: Buffer): {
 
   const lotsHeaderIdx = rows.findIndex(r => /^TIPO$/i.test(cellStr(r[0])) && /DATA/i.test(cellStr(r[1])));
   const records: ReturnType<typeof parseBancoInvestPdf> = [];
-  let rowIdx = 0;
+  const lotKey = lotKeyBuilder(account);
   if (lotsHeaderIdx >= 0) {
     for (let i = lotsHeaderIdx + 1; i < rows.length; i++) {
       const r = rows[i];
@@ -174,9 +174,8 @@ function parseBancoInvestXlsx(buf: Buffer): {
         amount,
         currency: 'EUR',
         fees: 0,
-        source_document: `bancoinvest_${account}_${date}_${rowIdx}`,
+        source_document: lotKey(date, qty, price),
       });
-      rowIdx++;
     }
   }
 
@@ -205,7 +204,7 @@ function parseBancoInvestPdf(text: string) {
   const ROW_RE = /(\d{2}-\d{2}-\d{4})(\d+,\d{4})(\d+,\d{4})/;
 
   const records = [];
-  let rowIdx = 0;
+  const lotKey = lotKeyBuilder(account);
 
   for (const line of dataLines) {
     if (/DATA/i.test(line)) continue; // skip header
@@ -218,8 +217,7 @@ function parseBancoInvestPdf(text: string) {
     if (!date || qty === 0 || price === 0) continue;
 
     const amount = parseFloat((qty * price).toFixed(2));
-    const source = `bancoinvest_${account}_${date}_${rowIdx}`;
-    rowIdx++;
+    const source = lotKey(date, qty, price);
 
     records.push({
       date,
@@ -315,6 +313,25 @@ export async function POST(request: Request) {
 
     if (error) throw error;
 
+    // Remove copies of these same lots left by earlier imports, which keyed them
+    // by row position. Runs only after the upsert above has succeeded.
+    let duplicatesRemoved = 0;
+    if (records.length > 0) {
+      const account = records[0].source_document.split('_')[1];
+      const { data: existing, error: exErr } = await supabase
+        .from('transactions')
+        .select('id, date, quantity, price, source_document')
+        .eq('entity', 'Banco Invest');
+      if (exErr) throw exErr;
+      const stale = staleDuplicates(existing ?? [], records, account).map((r) => r.id);
+      // Batched so a long id list never exceeds the request URL limit.
+      for (let i = 0; i < stale.length; i += 100) {
+        const { error: delErr } = await supabase.from('transactions').delete().in('id', stale.slice(i, i + 100));
+        if (delErr) throw delErr;
+      }
+      duplicatesRemoved = stale.length;
+    }
+
     // Store the statement's current valuation (best-effort)
     if (val) {
       await supabase.from('valuations').upsert(
@@ -331,7 +348,7 @@ export async function POST(request: Request) {
       );
     }
 
-    return NextResponse.json({ inserted: data?.length ?? 0, total: records.length });
+    return NextResponse.json({ inserted: data?.length ?? 0, total: records.length, duplicatesRemoved });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }

@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { entityHex, typeSign, cryptoSymbol, TR_EUR_SYMBOL, defaultReturn, defaultTer, defaultTax, DEFAULT_MONTHLY_BUY } from '../lib/entities';
+import { entityHex, typeSign, cryptoSymbol, TR_EUR_SYMBOL, defaultReturn, defaultTer, defaultTax, DEFAULT_MONTHLY_BUY, LIQUID_ENTITIES } from '../lib/entities';
 import { xirr, type CashFlow } from '../lib/finance';
 import { summarizeExpenses, type ExpenseRow } from '../lib/expenses';
 import { useHideBalance } from '../lib/useHideBalance';
@@ -115,7 +115,7 @@ export default function HomePage() {
       L.push(`- Outstanding: ${fmt(mort.balance)} · Rate: ${mort.annualPct}% · Payment: ${fmt(mort.payment)}/month`);
     }
     const liquid = entityBalances
-      .filter((b) => b.entity === 'Aforro' || b.entity === 'Revolut')
+      .filter((b) => LIQUID_ENTITIES.has(b.entity))
       .reduce((a, b) => a + (b.valuation ?? b.balance), 0);
     const ex = summarizeExpenses(expenseRows, { liquidSavings: liquid });
     if (ex) {
