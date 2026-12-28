@@ -6,7 +6,6 @@ import ImportModal from '../../components/ImportModal';
 import AddTransactionModal, { TransactionSeed } from '../../components/AddTransactionModal';
 import { RefreshCw, Upload, ChevronDown, Plus, Copy, Trash2, Pencil } from 'lucide-react';
 import { useHideBalance } from '../../lib/useHideBalance';
-import EyeToggle from '../../components/EyeToggle';
 import { reportError } from '../../lib/devError';
 
 type ImportKey = 'kraken' | 'degiro' | 'tr' | 'bancoinvest' | 'sgf' | 'revolut' | 'aforro';
@@ -226,7 +225,7 @@ export default function TransactionsPage() {
         />
       )}
 
-      <div className="flex items-start justify-between mb-8">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between mb-8 gap-4">
         <div>
           <h2 className="text-2xl font-bold">Transaction Ledger</h2>
           <p className="text-gray-500 dark:text-gray-400 text-sm">Review, sort, and isolate operations recorded in your system.</p>
@@ -270,7 +269,6 @@ export default function TransactionsPage() {
             )}
           </div>
 
-          <EyeToggle />
           <button
             onClick={handleRefresh}
             disabled={refreshing}

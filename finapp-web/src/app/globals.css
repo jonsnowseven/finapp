@@ -2,79 +2,43 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Brand accent palettes. --brand-* are "R G B" triplets consumed by the gold-*
-   Tailwind colors. Default (indigo, Stripe/Mercury-style) lives on :root;
-   each theme overrides via [data-accent]. Switch by setting
-   document.documentElement.dataset.accent. */
-:root,
-[data-accent="indigo"]   { --brand-200: 208 203 255; --brand-300: 178 171 255; --brand-400: 148 138 255; --brand-500: 99 91 255;  --brand-600: 76 66 255;  --brand-700: 60 50 219; }
-[data-accent="gold"]     { --brand-200: 255 244 189; --brand-300: 255 235 145; --brand-400: 255 225 109; --brand-500: 255 215 0;  --brand-600: 233 196 0;  --brand-700: 185 158 0; }
-[data-accent="emerald"]  { --brand-200: 187 247 222; --brand-300: 148 240 201; --brand-400: 110 231 183; --brand-500: 16 185 129; --brand-600: 5 150 105;  --brand-700: 4 120 87; }
-[data-accent="sapphire"] { --brand-200: 191 219 254; --brand-300: 147 197 253; --brand-400: 96 165 250;  --brand-500: 59 130 246; --brand-600: 37 99 235;  --brand-700: 29 78 216; }
-[data-accent="crimson"]  { --brand-200: 254 205 211; --brand-300: 253 164 175; --brand-400: 251 113 133; --brand-500: 244 63 94;  --brand-600: 225 29 72;  --brand-700: 190 18 60; }
-[data-accent="violet"]   { --brand-200: 221 214 254; --brand-300: 196 181 253; --brand-400: 167 139 250; --brand-500: 139 92 246; --brand-600: 124 58 237; --brand-700: 109 40 217; }
-[data-accent="platinum"] { --brand-200: 248 250 252; --brand-300: 241 245 249; --brand-400: 226 232 240; --brand-500: 203 213 225; --brand-600: 148 163 184; --brand-700: 100 116 139; }
+/* Accent, as "R G B" triplets for Tailwind's brand-* colours: deep green on
+   light, mint on dark. Charts read it through useBrandColor. --gray-* are the
+   two greys used for secondary text in both themes. */
+:root { --brand-200: 191 230 214; --brand-300: 95 183 163; --brand-400: 20 128 111; --brand-500: 15 107 92; --brand-600: 11 83 71; --brand-700: 8 62 53; --gray-400: 79 109 112; --gray-500: 72 101 106; }
+.dark { --brand-200: 223 247 238; --brand-300: 191 240 223; --brand-400: 175 236 215; --brand-500: 159 232 207; --brand-600: 127 212 184; --brand-700: 95 183 163; --gray-400: 165 189 182; --gray-500: 143 169 165; }
 
 @layer base {
-  /* Headings & large numbers use the display face; body stays Inter. */
-  h1, h2, h3, h4 {
-    font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif;
-    letter-spacing: -0.01em;
-  }
+  /* Martian Mono at its narrowest width, so figures stay compact. */
+  body { font-stretch: 75%; }
+  h1, h2, h3, h4 { letter-spacing: -0.02em; }
   /* Tabular figures so currency columns align. */
   .tabular { font-variant-numeric: tabular-nums; }
 }
 
 @layer components {
-  /* Monospace uppercase micro-label — "TOTAL PORTFOLIO VALUE" style. */
+  /* Small label above a figure or a field. */
   .label-caps {
     font-family: var(--font-mono), ui-monospace, monospace;
-    font-size: 11px;
-    font-weight: 600;
+    font-size: 12px;
+    font-weight: 500;
     line-height: 16px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
   }
-  .font-display { font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif; }
   .font-num {
-    font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.01em;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    word-spacing: -0.3em;
   }
-  .no-scrollbar { scrollbar-width: none; }
-  .no-scrollbar::-webkit-scrollbar { display: none; }
-
-  /* Radial hover glow in the card's --glow-color (set inline via Card's `accent` prop). */
-  .card-glow {
-    position: absolute;
-    inset: -20% -20% auto auto;
-    width: 60%;
-    height: 60%;
-    background: radial-gradient(circle at top right, var(--glow-color, transparent), transparent 70%);
-    opacity: 0;
-    transition: opacity 300ms ease;
-    pointer-events: none;
-  }
-  .group:hover .card-glow { opacity: 0.15; }
-  .dark .group:hover .card-glow { opacity: 0.25; }
+  @media (max-width: 639px) { .font-num.text-2xl { font-size: 1.2rem; } }
 }
 
-@keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(8px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-.animate-fade-in-up {
-  animation: fadeInUp 0.5s ease-out both;
-  animation-delay: var(--delay, 0ms);
-}
-
-/* Slim dark scrollbars to match the institutional aesthetic. */
+/* Slim dark scrollbars. */
 .dark ::-webkit-scrollbar { width: 10px; height: 10px; }
 .dark ::-webkit-scrollbar-track { background: transparent; }
 .dark ::-webkit-scrollbar-thumb {
-  background: #2c2c2c;
+  background: #2f5558;
   border-radius: 9999px;
   border: 2px solid transparent;
   background-clip: content-box;
 }
-.dark ::-webkit-scrollbar-thumb:hover { background: #3a3a3a; background-clip: content-box; }
+.dark ::-webkit-scrollbar-thumb:hover { background: #5f8583; background-clip: content-box; }

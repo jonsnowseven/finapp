@@ -2,7 +2,7 @@ import { requireApiUser } from "../../../../lib/api-auth";
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { extractPdfText } from '../../../../lib/pdfText';
-import { lotKeyBuilder, staleDuplicates } from '../../../../lib/banco-invest';
+import { lotKeyBuilder, staleDuplicates, type LotRow } from '../../../../lib/banco-invest';
 
 function ptNum(s: string): number {
   // Strip spaces (thousands sep like "3 710,95") and dots, comma → decimal.
@@ -323,7 +323,7 @@ export async function POST(request: Request) {
         .select('id, date, quantity, price, source_document')
         .eq('entity', 'Banco Invest');
       if (exErr) throw exErr;
-      const stale = staleDuplicates(existing ?? [], records, account).map((r) => r.id);
+      const stale = staleDuplicates<LotRow & { id: string }>(existing ?? [], records, account).map((r) => r.id);
       // Batched so a long id list never exceeds the request URL limit.
       for (let i = 0; i < stale.length; i += 100) {
         const { error: delErr } = await supabase.from('transactions').delete().in('id', stale.slice(i, i + 100));

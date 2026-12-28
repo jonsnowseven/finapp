@@ -6,7 +6,6 @@ import {
 import { supabase } from '../../lib/supabase';
 import { entityHex, typeSign, defaultReturn, defaultTax, defaultTer, DEFAULT_MONTHLY_BUY } from '../../lib/entities';
 import { useHideBalance } from '../../lib/useHideBalance';
-import EyeToggle from '../../components/EyeToggle';
 import InfoTooltip from '../../components/Tooltip';
 import { reportError } from '../../lib/devError';
 
@@ -457,7 +456,7 @@ export default function ForecastPage() {
 
   return (
     <main className="max-w-7xl mx-auto p-6 md:p-8">
-      <div className="mb-8 flex items-start justify-between gap-4">
+      <div className="mb-8 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold">Forecast</h2>
           <p className="text-gray-500 dark:text-gray-400 text-sm">
@@ -466,7 +465,6 @@ export default function ForecastPage() {
             rate. Every number below is an editable assumption — change any of them to explore.
           </p>
         </div>
-        <div className="shrink-0 mt-1"><EyeToggle /></div>
       </div>
 
       {loading ? (
@@ -513,7 +511,7 @@ export default function ForecastPage() {
 
           {/* History + Forecast timeline */}
           <div className="bg-white dark:bg-surface p-6 rounded-2xl border border-gray-200 dark:border-line shadow-sm mb-6">
-            <div className="flex items-start justify-between gap-4 mb-4">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-4">
               <div>
                 <p className="label-caps text-gray-400 dark:text-ink-muted">Net worth · history &amp; forecast</p>
                 {vsPlan && (
@@ -532,7 +530,7 @@ export default function ForecastPage() {
                 )}
               </div>
               <div className="flex items-center gap-4 text-xs text-gray-500 dark:text-ink-muted shrink-0">
-                <span className="flex items-center gap-1.5"><span className="inline-block w-3 h-0.5 rounded" style={{ backgroundColor: '#3ce36a' }} />Actual</span>
+                <span className="flex items-center gap-1.5"><span className="inline-block w-3 h-0.5 rounded" style={{ backgroundColor: '#3fae94' }} />Actual</span>
                 {planOrigin && <span className="flex items-center gap-1.5"><span className="inline-block w-3 border-t border-dotted" style={{ borderColor: '#9a9488' }} />Plan</span>}
                 <span className="flex items-center gap-1.5"><span className="inline-block w-3 h-0.5 rounded border-t border-dashed" style={{ borderColor: 'rgb(var(--brand-500))' }} />Forecast</span>
               </div>
@@ -541,14 +539,14 @@ export default function ForecastPage() {
               <ResponsiveContainer width="100%" height={260}>
                 <LineChart data={timeline} margin={{ top: 4, right: 8, left: 8, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(212,175,55,0.1)" />
-                  <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#6b7280' }} tickLine={false} axisLine={false}
+                  <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#6f8c88' }} tickLine={false} axisLine={false}
                     minTickGap={48} tickFormatter={(d) => String(d).slice(0, 7)} />
-                  <YAxis tick={{ fontSize: 11, fill: '#6b7280' }} tickLine={false} axisLine={false} width={54} tickFormatter={(v) => `€${(v / 1000).toFixed(0)}k`} />
-                  <Tooltip contentStyle={{ background: '#171717', border: '1px solid #282828', borderRadius: 8, fontSize: 12 }}
+                  <YAxis tick={{ fontSize: 11, fill: '#6f8c88' }} tickLine={false} axisLine={false} width={54} tickFormatter={(v) => `€${(v / 1000).toFixed(0)}k`} />
+                  <Tooltip contentStyle={{ background: '#071d20', border: '1px solid #2f5558', borderRadius: 8, fontSize: 12 }}
                     formatter={(v: number) => fmt(v)} labelFormatter={(l) => String(l)} />
-                  <ReferenceLine x={todayIso} stroke="#6b7280" strokeDasharray="4 4" label={{ value: 'today', fontSize: 10, fill: '#9a9488', position: 'insideTopRight' }} />
+                  <ReferenceLine x={todayIso} stroke="#6f8c88" strokeDasharray="4 4" label={{ value: 'today', fontSize: 10, fill: '#9a9488', position: 'insideTopRight' }} />
                   <Line type="monotone" dataKey="plan" name="Plan" stroke="#9a9488" strokeWidth={1.5} strokeDasharray="2 3" dot={false} connectNulls />
-                  <Line type="monotone" dataKey="actual" name="Actual" stroke="#3ce36a" strokeWidth={2} dot={false} connectNulls />
+                  <Line type="monotone" dataKey="actual" name="Actual" stroke="#3fae94" strokeWidth={2} dot={false} connectNulls />
                   <Line type="monotone" dataKey="forecast" name="Forecast" stroke="rgb(var(--brand-500))" strokeWidth={2} strokeDasharray="5 4" dot={false} connectNulls />
                 </LineChart>
               </ResponsiveContainer>
@@ -569,9 +567,9 @@ export default function ForecastPage() {
                   ))}
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(212,175,55,0.1)" />
-                <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#6b7280' }} tickLine={false}
+                <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#6f8c88' }} tickLine={false}
                   axisLine={false} interval={11} />
-                <YAxis tick={{ fontSize: 11, fill: '#6b7280' }} tickLine={false} axisLine={false}
+                <YAxis tick={{ fontSize: 11, fill: '#6f8c88' }} tickLine={false} axisLine={false}
                   width={70} tickFormatter={(v) => `€${(v / 1000).toFixed(0)}k`} />
                 <Tooltip content={<ForecastTooltip fmt={fmt} />} />
                 {entities.map((e) => (
@@ -779,8 +777,8 @@ export default function ForecastPage() {
             A few things to keep in mind: these are estimates, not promises. Growth is added month
             by month, with your monthly buys counted at each month's end. The big chart shows value
             <em> before</em> tax (you haven't sold yet); the "net" figures subtract Portuguese tax
-            you'd pay when you cash out — roughly 28% on shares and crypto, about 8% on a PPR held
-            5+ years, 28% on Aforro interest, and nothing extra on Revolut (already taxed). The
+            you'd pay when you cash out — about 19.6% on shares and funds held 8+ years, nothing on
+            crypto held over a year, about 8% on a PPR held 5+ years, 28% on Aforro interest, and nothing extra on Revolut (already taxed). The
             return rates are guesses you can change, and real markets can go down as well as up.
             This isn't tax or investment advice.
           </p>

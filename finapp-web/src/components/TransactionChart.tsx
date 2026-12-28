@@ -132,14 +132,14 @@ export default function TransactionChart({ transactions, legendEntities, activeE
           <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-gray-200 dark:text-line" />
           <XAxis
             dataKey="date"
-            tick={{ fontSize: 11, fill: '#9ca3af' }}
+            tick={{ fontSize: 11, fill: '#6f8c88' }}
             tickLine={false}
             axisLine={false}
             tickFormatter={(v) => v.slice(0, 7)}
             interval="preserveStartEnd"
           />
           <YAxis
-            tick={{ fontSize: 11, fill: '#9ca3af' }}
+            tick={{ fontSize: 11, fill: '#6f8c88' }}
             tickLine={false}
             axisLine={false}
             allowDecimals={false}

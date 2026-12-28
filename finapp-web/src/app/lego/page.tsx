@@ -5,7 +5,6 @@ import ImportModal from '../../components/ImportModal';
 import { legoRate } from '../../lib/lego';
 import { RefreshCw, Upload, Plus } from 'lucide-react';
 import { useHideBalance } from '../../lib/useHideBalance';
-import EyeToggle from '../../components/EyeToggle';
 import { reportError } from '../../lib/devError';
 
 interface LegoSet {
@@ -82,13 +81,12 @@ export default function LegoPage() {
       )}
       {showAdd && <AddModal onClose={() => setShowAdd(false)} onSaved={() => { setShowAdd(false); handleRefresh(); }} />}
 
-      <div className="flex items-start justify-between mb-8 gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between mb-8 gap-4">
         <div>
           <h2 className="text-2xl font-bold">LEGO Investments</h2>
           <p className="text-gray-500 dark:text-gray-400 text-sm">Sets held for appreciation, with a research-based forecast per theme.</p>
         </div>
-        <div className="flex items-center gap-2 mt-1 shrink-0">
-          <EyeToggle />
+        <div className="flex flex-wrap items-center gap-2 mt-1 sm:shrink-0">
           <button onClick={() => setShowAdd(true)} className="flex items-center gap-2 px-3 py-2 rounded-xl border border-gray-300 dark:border-line text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-surface-3"><Plus size={14} />Add set</button>
           <button onClick={() => setShowImport(true)} className="flex items-center gap-2 px-3 py-2 rounded-xl border border-gray-300 dark:border-line text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-surface-3"><Upload size={14} />Import</button>
           <button onClick={handleRefresh} disabled={refreshing} title="Refresh" className="px-3 py-2 rounded-xl border border-gray-300 dark:border-line text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-surface-3 disabled:opacity-50"><RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} /></button>

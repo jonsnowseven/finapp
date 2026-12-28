@@ -3,7 +3,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { supabase } from '../../lib/supabase';
 import { useHideBalance } from '../../lib/useHideBalance';
-import EyeToggle from '../../components/EyeToggle';
 import InfoTooltip from '../../components/Tooltip';
 import { TENORS, type Tenor } from '../../lib/euribor';
 import { reportError } from '../../lib/devError';
@@ -221,13 +220,12 @@ export default function MortgagePage() {
 
   return (
     <main className="max-w-7xl mx-auto p-6 md:p-8">
-      <div className="mb-8 flex items-start justify-between gap-4">
+      <div className="mb-8 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
         <div>
           <h2 className="text-3xl font-bold tracking-tight">Crédito Habitação</h2>
           <p className="text-gray-500 dark:text-ink-muted text-sm mt-1">Track your mortgage and project the next Euribor rate reset.</p>
         </div>
-        <div className="flex items-center gap-2 shrink-0 mt-1">
-          <EyeToggle />
+        <div className="flex flex-wrap items-center gap-2 mt-1 sm:shrink-0">
           <label className="cursor-pointer px-3 py-2 rounded-xl border border-gray-300 dark:border-line text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-surface-3"
             title="Santander → Empréstimos → Consulta Movimentos → export PDF">
             Import Santander PDF
@@ -281,9 +279,9 @@ export default function MortgagePage() {
           <ResponsiveContainer width="100%" height={220}>
             <LineChart data={monthly} margin={{ top: 4, right: 8, left: 8, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(212,175,55,0.1)" />
-              <XAxis dataKey="period" tick={{ fontSize: 11, fill: '#6b7280' }} tickLine={false} axisLine={false} minTickGap={30} />
-              <YAxis tick={{ fontSize: 11, fill: '#6b7280' }} tickLine={false} axisLine={false} width={48} domain={['auto', 'auto']} tickFormatter={(v) => `${v.toFixed(2)}%`} />
-              <Tooltip contentStyle={{ background: '#171717', border: '1px solid #282828', borderRadius: 8, fontSize: 12 }} formatter={(v: number) => `${v.toFixed(3)}%`} />
+              <XAxis dataKey="period" tick={{ fontSize: 11, fill: '#6f8c88' }} tickLine={false} axisLine={false} minTickGap={30} />
+              <YAxis tick={{ fontSize: 11, fill: '#6f8c88' }} tickLine={false} axisLine={false} width={48} domain={['auto', 'auto']} tickFormatter={(v) => `${v.toFixed(2)}%`} />
+              <Tooltip contentStyle={{ background: '#071d20', border: '1px solid #2f5558', borderRadius: 8, fontSize: 12 }} formatter={(v: number) => `${v.toFixed(3)}%`} />
               <Line type="monotone" dataKey="rate" stroke="rgb(var(--brand-500))" strokeWidth={2} dot={false} />
             </LineChart>
           </ResponsiveContainer>
@@ -305,12 +303,12 @@ export default function MortgagePage() {
             <ResponsiveContainer width="100%" height={260}>
               <LineChart data={amort.pts} margin={{ top: 4, right: 8, left: 8, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(212,175,55,0.1)" />
-                <XAxis dataKey="m" tick={{ fontSize: 11, fill: '#6b7280' }} tickLine={false} axisLine={false}
+                <XAxis dataKey="m" tick={{ fontSize: 11, fill: '#6f8c88' }} tickLine={false} axisLine={false}
                   tickFormatter={(v) => `${Math.round(v / 12)}y`} minTickGap={40} />
-                <YAxis tick={{ fontSize: 11, fill: '#6b7280' }} tickLine={false} axisLine={false} width={54} tickFormatter={(v) => `€${(v / 1000).toFixed(0)}k`} />
-                <Tooltip contentStyle={{ background: '#171717', border: '1px solid #282828', borderRadius: 8, fontSize: 12 }}
+                <YAxis tick={{ fontSize: 11, fill: '#6f8c88' }} tickLine={false} axisLine={false} width={54} tickFormatter={(v) => `€${(v / 1000).toFixed(0)}k`} />
+                <Tooltip contentStyle={{ background: '#071d20', border: '1px solid #2f5558', borderRadius: 8, fontSize: 12 }}
                   formatter={(v: number) => money(v)} labelFormatter={(l) => `Month ${l}`} />
-                <Line type="monotone" dataKey="balance" stroke="#ef4444" strokeWidth={2} dot={false} />
+                <Line type="monotone" dataKey="balance" stroke="#e8705a" strokeWidth={2} dot={false} />
               </LineChart>
             </ResponsiveContainer>
           </div>

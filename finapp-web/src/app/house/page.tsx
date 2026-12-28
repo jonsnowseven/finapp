@@ -1,7 +1,6 @@
 'use client';
 import { useState } from 'react';
 import { useHideBalance } from '../../lib/useHideBalance';
-import EyeToggle from '../../components/EyeToggle';
 
 // ── Portugal (Continente) acquisition taxes ──────────────────────────────
 // IMT brackets 2025: [upperLimit, marginalRate, deduction]. Approximate —
@@ -71,12 +70,11 @@ export default function HousePage() {
 
   return (
     <main className="max-w-7xl mx-auto p-6 md:p-8">
-      <div className="mb-8 flex items-start justify-between gap-4">
+      <div className="mb-8 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
         <div>
           <h2 className="text-3xl font-bold tracking-tight">Buy a House</h2>
           <p className="text-gray-500 dark:text-ink-muted text-sm mt-1">Simulate the full cost of buying — taxes, fees, loan — and optionally selling your current home. Nothing is saved.</p>
         </div>
-        <div className="shrink-0 mt-1"><EyeToggle /></div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

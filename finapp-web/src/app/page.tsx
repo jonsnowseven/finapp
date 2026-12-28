@@ -1,20 +1,25 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { supabase } from '../lib/supabase';
 import { entityHex, typeSign, cryptoSymbol, TR_EUR_SYMBOL, defaultReturn, defaultTer, defaultTax, DEFAULT_MONTHLY_BUY, LIQUID_ENTITIES } from '../lib/entities';
 import { xirr, type CashFlow } from '../lib/finance';
 import { summarizeExpenses, type ExpenseRow } from '../lib/expenses';
 import { useHideBalance } from '../lib/useHideBalance';
-import { useCountUp } from '../lib/useCountUp';
-import { useInView } from '../lib/useInView';
-import { useBrandColor } from '../lib/useBrandColor';
-import AllocationPie from '../components/AllocationPie';
-import NetWorthChart from '../components/NetWorthChart';
-import Card from '../components/Card';
-import Tooltip from '../components/Tooltip';
+import { annuity, payoffMonths } from '../lib/loan';
+import Ladder from '../components/today/Ladder';
+import Trend from '../components/today/Trend';
+import DoNext from '../components/today/DoNext';
+import Holdings, { type Holding } from '../components/today/Holdings';
 import { reportError } from '../lib/devError';
-import { AreaChart, Area, ResponsiveContainer, Tooltip as RTooltip, YAxis } from 'recharts';
-import { RefreshCw, Eye, EyeOff } from 'lucide-react';
+
+interface PlanInputs {
+  fire?: { amount: number; period: 'month' | 'year'; swr: number };
+  // annualPct is the Euribor part only; the rate you pay is annualPct + spread.
+  mortgage?: { balance: number; annualPct: number; payment: number; spread?: number; remainingMonths?: number };
+  rows?: Record<string, { monthly?: number }>;
+}
+const LOAN_EXTRA = 300;   // example extra repayment (€/month) in the mortgage panel
 
 interface EntityBalance {
   entity: string;
@@ -44,29 +49,50 @@ export default function HomePage() {
   // Shared hide-balance state (synced with the Navbar toggle and other tabs).
   const { hidden: hideBalance, toggle: toggleHide, money } = useHideBalance();
 
-  const brand = useBrandColor('500');
-  // FIRE safe-withdrawal rate — same setting the Forecast page edits (default 4%).
-  const [swr, setSwr] = useState(4);
+  // Plan inputs edited on the Forecast and Mortgage pages: cached on this device,
+  // then replaced by the synced copy.
+  const [plan, setPlan] = useState<PlanInputs>({});
   useEffect(() => {
-    try {
-      const s = JSON.parse(localStorage.getItem('finapp_fire') || 'null');
-      if (typeof s?.swr === 'number') setSwr(s.swr);
-    } catch { /* ignore */ }
-    Promise.resolve(supabase.from('forecast_settings').select('fire').limit(1).maybeSingle())
+    const read = (k: string) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? undefined; } catch { return undefined; } };
+    setPlan({ fire: read('finapp_fire'), mortgage: read('finapp_mortgage'), rows: read('finapp_forecast_rows') });
+    Promise.resolve(supabase.from('forecast_settings').select('fire, mortgage, rows').limit(1).maybeSingle())
       .then(({ data, error }) => {
-        if (error) reportError('forecast_settings (swr) load', error);
-        if (typeof data?.fire?.swr === 'number') setSwr(data.fire.swr);
+        if (error) reportError('forecast_settings (today) load', error);
+        if (data) setPlan((p) => ({ fire: data.fire ?? p.fire, mortgage: data.mortgage ?? p.mortgage, rows: data.rows ?? p.rows }));
       })
-      .catch((err) => reportError('forecast_settings (swr) load', err));
+      .catch((err) => reportError('forecast_settings (today) load', err));
   }, []);
-  const monthlyWithdrawal = (metrics.totalValue * swr) / 100 / 12;
 
-  const animatedTotal = useCountUp(metrics.totalValue);
-  const animatedFees = useCountUp(metrics.totalFees);
-  const animatedOps = useCountUp(metrics.transactionCount);
-  const animatedXirr = useCountUp(xirrRate == null ? 0 : xirrRate * 100, { decimals: 1 });
-  const { ref: chartsRef, inView: chartsInView } = useInView<HTMLDivElement>();
-  const { ref: entitiesRef, inView: entitiesInView } = useInView<HTMLDivElement>();
+  const total = metrics.totalValue;
+  const swr = plan.fire?.swr || 4;
+  const monthlyWithdrawal = (total * swr) / 100 / 12;
+  const fireAnnual = plan.fire?.amount ? (plan.fire.period === 'year' ? plan.fire.amount : plan.fire.amount * 12) : 0;
+  const fireTarget = fireAnnual / (swr / 100);
+
+  // Recurring contributions: the Forecast page's saved amounts win over the defaults.
+  const monthlyBuys = entityBalances
+    .map((b) => ({ name: b.entity, amount: plan.rows?.[b.entity]?.monthly ?? DEFAULT_MONTHLY_BUY[b.entity] ?? 0 }))
+    .filter((b) => b.amount > 0)
+    .sort((x, y) => y.amount - x.amount);
+  const monthlyTotal = monthlyBuys.reduce((sum, b) => sum + b.amount, 0);
+
+  const liquidSavings = entityBalances
+    .filter((b) => LIQUID_ENTITIES.has(b.entity))
+    .reduce((sum, b) => sum + (b.valuation ?? b.balance), 0);
+  const cashflow = useMemo(() => summarizeExpenses(expenseRows, { liquidSavings }), [expenseRows, liquidSavings]);
+  const statementMonths = useMemo(() => new Set(expenseRows.map((e) => e.date.slice(0, 7))), [expenseRows]);
+
+  const holdings: Holding[] = entityBalances.map((b) => ({
+    entity: b.entity, value: b.valuation ?? b.balance, invested: b.balance, count: b.count,
+    valued: b.valuation !== undefined, valuationDate: b.valuationDate, info: b.info, history: entityHistory[b.entity] ?? [],
+  }));
+
+  const loan = plan.mortgage;
+  const loanRate = loan ? loan.annualPct + (loan.spread ?? 0) : 0;
+  // Same baseline as the Mortgage page: the payment that ends the loan on schedule.
+  const loanMonths = !loan ? null : loan.remainingMonths || payoffMonths(loan.balance, loanRate, loan.payment);
+  const loanFaster = loan && loanMonths
+    ? payoffMonths(loan.balance, loanRate, annuity(loan.balance, loanRate, loanMonths) + LOAN_EXTRA) : null;
 
   const [report, setReport] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -112,12 +138,9 @@ export default function HomePage() {
     }
     if (mort.balance > 0) {
       L.push('', '## Mortgage (Crédito Habitação)');
-      L.push(`- Outstanding: ${fmt(mort.balance)} · Rate: ${mort.annualPct}% · Payment: ${fmt(mort.payment)}/month`);
+      L.push(`- Outstanding: ${fmt(mort.balance)} · Rate: ${(mort.annualPct + (mort.spread ?? 0)).toFixed(2)}% (Euribor ${mort.annualPct}% + spread ${mort.spread ?? 0}%) · Payment: ${fmt(mort.payment)}/month`);
     }
-    const liquid = entityBalances
-      .filter((b) => LIQUID_ENTITIES.has(b.entity))
-      .reduce((a, b) => a + (b.valuation ?? b.balance), 0);
-    const ex = summarizeExpenses(expenseRows, { liquidSavings: liquid });
+    const ex = cashflow;
     if (ex) {
       L.push('', `## Cashflow (avg over last ${ex.months} full month${ex.months > 1 ? 's' : ''}, from imported statements)`);
       L.push(`- Avg monthly expenses: ${fmt(ex.avgMonthlyExpenses)}`);
@@ -544,232 +567,116 @@ export default function HomePage() {
     }
   }
 
-  return (
-    <main className="max-w-7xl mx-auto p-6 md:p-8">
-      <div className="mb-8 flex items-start justify-between gap-4">
-        <div>
-          <h2 className="text-3xl font-bold tracking-tight">Welcome Back</h2>
-          <p className="text-gray-500 dark:text-ink-muted text-sm mt-1">Summary of your aggregated portfolio assets.</p>
-        </div>
-        <div className="flex items-center gap-2 shrink-0 mt-1">
-          <button
-            onClick={toggleHide}
-            title={hideBalance ? 'Show balances' : 'Hide balances'}
-            className="flex items-center px-3 py-2 rounded-xl border border-gray-300 dark:border-line text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-surface-3 transition-colors"
-          >
-            {hideBalance ? <EyeOff size={14} /> : <Eye size={14} />}
-          </button>
-          <button
-            onClick={handleRefresh}
-            disabled={refreshing || loading}
-            title="Refresh balances & live prices"
-            className="flex items-center gap-2 px-3 py-2 rounded-xl border border-gray-300 dark:border-line text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-surface-3 transition-colors disabled:opacity-50"
-          >
-            <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
-            Refresh
-          </button>
-          {isDev && (
-            <button
-              onClick={handleReset}
-              disabled={resetting}
-              title="Local dev only — deletes all transactions"
-              className="flex items-center gap-2 px-3 py-2 rounded-xl border border-red-300 dark:border-red-500/40 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors disabled:opacity-50"
-            >
-              {resetting ? 'Clearing…' : '⚠ Clear DB (dev)'}
-            </button>
-          )}
-        </div>
+  const euro = (n: number) => `€${Math.round(n).toLocaleString('pt-PT')}`;
+  const years = (m: number) => `${Math.round(m / 12)} years`;
+  const [whole, cents] = total.toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).split(',');
+
+  if (loading) {
+    return <main className="tt-today" aria-busy="true"><div className="tt-total"><p className="tt-dim">Net worth</p><h1>Loading</h1></div></main>;
+  }
+
+  const kpis = (
+    <>
+      <div>
+        <dt>FIRE</dt>
+        <dd>
+          {fireTarget > 0 ? (hideBalance ? '••' : `${Math.floor((total / fireTarget) * 100)}%`) : '—'}
+          <small>{fireTarget > 0 ? (hideBalance ? 'of your target' : `of ${euro(fireTarget)}`) : <Link href="/forecast">Set a target</Link>}</small>
+        </dd>
       </div>
-
-      {loading ? (
-        <div className="text-gray-500 dark:text-brand-500/50 animate-pulse">Loading portfolio insights...</div>
-      ) : (
-        <>
-          {/* Hero: total value + inline sparkline, stat chips along the bottom edge */}
-          <Card accent={brand} hover={false} className="mb-6">
-            <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
-              <div>
-                <p className="label-caps text-gray-400 dark:text-ink-muted">Total Portfolio Value</p>
-                <p className="font-num text-5xl mt-3 text-indigo-600 dark:text-brand-500">
-                  {hideBalance ? '••••••' : `€${animatedTotal.toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-                </p>
-                <p className="text-xs text-gray-400 dark:text-ink-faint mt-2">Valuation where available, else net invested</p>
-              </div>
-              {snapshots.length >= 2 && !hideBalance && (
-                <div className="w-full md:w-56 h-16 shrink-0">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={snapshots} margin={{ top: 2, right: 2, left: 2, bottom: 0 }}>
-                      <defs>
-                        <linearGradient id="heroGrad" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor={brand} stopOpacity={0.35} />
-                          <stop offset="95%" stopColor={brand} stopOpacity={0.02} />
-                        </linearGradient>
-                      </defs>
-                      <Area type="monotone" dataKey="total" stroke={brand} strokeWidth={2} fill="url(#heroGrad)" dot={false}
-                        isAnimationActive animationDuration={800} animationEasing="ease-out" />
-                    </AreaChart>
-                  </ResponsiveContainer>
-                </div>
-              )}
-            </div>
-
-            <div className="mt-6 pt-5 border-t border-gray-100 dark:border-line flex flex-wrap gap-x-10 gap-y-4">
-              <div>
-                <p className="label-caps text-gray-400 dark:text-ink-muted">Return (XIRR)</p>
-                <p className={`font-num text-xl mt-1.5 ${xirrRate == null ? 'text-gray-400 dark:text-ink-faint' : xirrRate >= 0 ? 'text-green-600 dark:text-gain' : 'text-red-500 dark:text-loss'}`}>
-                  {xirrRate == null ? '—' : `${animatedXirr.toFixed(1)}%`}
-                </p>
-              </div>
-              <div>
-                <p className="label-caps text-gray-400 dark:text-ink-muted">Tracked Operations</p>
-                <p className="font-num text-xl mt-1.5 dark:text-ink">{Math.round(animatedOps)} <span className="text-sm text-gray-400 dark:text-ink-muted font-sans">items</span></p>
-              </div>
-              <div>
-                <p className="label-caps text-gray-400 dark:text-ink-muted">Total Fees Paid</p>
-                <p className="font-num text-xl mt-1.5 text-red-500 dark:text-loss">
-                  {hideBalance ? '••••••' : `€${animatedFees.toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-                </p>
-              </div>
-              <div>
-                <Tooltip text={`FIRE safe withdrawal: ${swr}% of the total portfolio per year, divided by 12. Change the rate on the Forecast page (FIRE settings).`}>
-                  <p className="label-caps text-gray-400 dark:text-ink-muted">Safe Withdrawal ({swr}%) ⓘ</p>
-                </Tooltip>
-                <p className="font-num text-xl mt-1.5 text-green-600 dark:text-gain">
-                  {hideBalance ? '••••••' : `€${monthlyWithdrawal.toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-                  <span className="text-sm text-gray-400 dark:text-ink-muted font-sans"> /month</span>
-                </p>
-                {!hideBalance && (
-                  <p className="text-xs text-gray-400 dark:text-ink-faint mt-0.5">
-                    €{(monthlyWithdrawal * 12).toLocaleString('pt-PT', { minimumFractionDigits: 0, maximumFractionDigits: 0 })} /year
-                  </p>
-                )}
-              </div>
-            </div>
-          </Card>
-
-          <div
-            ref={chartsRef}
-            className={`relative grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6 transition-all duration-500 ${chartsInView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'} ${hideBalance ? 'blur-sm select-none pointer-events-none' : ''}`}
-          >
-            <NetWorthChart data={snapshots} />
-            <AllocationPie data={entityBalances.map((b) => ({ name: b.entity, value: b.valuation ?? b.balance }))} />
-          </div>
-
-          {/* Per-entity balance widgets */}
-          <p className="label-caps text-gray-400 dark:text-ink-muted mb-3">Balance by Institution</p>
-          <div ref={entitiesRef} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {entityBalances.map(({ entity, balance, count, valuation, valuationDate, info }, i) => (
-              <Card
-                key={entity}
-                accent={entityHex(entity)}
-                glow
-                className={`p-5 pl-6 ${entitiesInView ? 'animate-fade-in-up' : 'opacity-0'}`}
-                style={{ '--delay': `${i * 60}ms` } as React.CSSProperties}
-              >
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="inline-block w-2 h-2 rounded-full" style={{ backgroundColor: entityHex(entity) }} />
-                  <p className="label-caps text-gray-600 dark:text-ink-muted" style={{ letterSpacing: '0.06em' }}>{entity}</p>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <p className="font-num text-2xl dark:text-ink">{money(valuation ?? balance)}</p>
-                  {info && (
-                    <Tooltip text={info}>
-                      <span
-                        className="text-gray-300 dark:text-ink-faint hover:text-gray-500 dark:hover:text-brand-400 transition-colors text-sm"
-                        aria-label="How this valuation is calculated"
-                      >
-                        ⓘ
-                      </span>
-                    </Tooltip>
-                  )}
-                </div>
-                {valuation !== undefined ? (
-                  <p className="text-xs text-gray-400 dark:text-ink-faint mt-1.5">
-                    Valuation · {valuationDate} · invested {money(balance)}
-                  </p>
-                ) : (
-                  <p className="text-xs text-gray-400 dark:text-ink-faint mt-1.5">{count} operation{count !== 1 ? 's' : ''}</p>
-                )}
-                {(entityHistory[entity]?.length ?? 0) >= 2 && !hideBalance && (
-                  <EntitySparkline entity={entity} data={entityHistory[entity]} />
-                )}
-              </Card>
-            ))}
-          </div>
-
-          {/* Portfolio report for AI */}
-          <Card hover={false} className="mt-8">
-            <div className="flex items-center justify-between flex-wrap gap-3">
-              <div>
-                <h3 className="text-lg font-bold">Portfolio report</h3>
-                <p className="text-xs text-gray-400">A PII-free summary (no names, accounts or emails) to paste into any AI assistant for advice.</p>
-              </div>
-              <button
-                onClick={() => { setReport(buildReport()); setCopied(false); }}
-                className="shrink-0 px-4 py-2 rounded-xl bg-indigo-600 dark:bg-brand-500 text-white dark:text-black text-sm font-semibold hover:bg-indigo-700 dark:hover:bg-brand-600 transition-colors"
-              >
-                {report ? 'Regenerate' : 'Generate report'}
-              </button>
-            </div>
-
-            {report && (
-              <>
-                <textarea
-                  readOnly value={report} rows={14}
-                  className="w-full mt-4 font-mono text-xs bg-gray-50 dark:bg-surface-2 border border-gray-300 dark:border-line rounded-lg p-3 text-gray-800 dark:text-gray-200 outline-none"
-                />
-                <div className="flex gap-3 mt-3">
-                  <button onClick={copyReport} className="px-3 py-2 rounded-xl border border-gray-300 dark:border-line text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-surface-3">{copied ? 'Copied ✓' : 'Copy'}</button>
-                  <button onClick={downloadReport} className="px-3 py-2 rounded-xl border border-gray-300 dark:border-line text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-surface-3">Download .md</button>
-                </div>
-              </>
-            )}
-          </Card>
-        </>
-      )}
-    </main>
+      <div>
+        <dt>Safety net</dt>
+        <dd>
+          {cashflow?.runwayMonths != null ? `${cashflow.runwayMonths.toLocaleString('pt-PT', { maximumFractionDigits: 1 })} mo` : '—'}
+          <small>{cashflow?.runwayMonths != null ? (hideBalance ? 'of spending' : `at ${euro(cashflow.avgMonthlyExpenses)} a month`) : 'needs statements'}</small>
+        </dd>
+      </div>
+      <div>
+        <dt>Investing</dt>
+        <dd>{hideBalance ? '••••' : euro(monthlyTotal)}<small>a month</small></dd>
+      </div>
+    </>
   );
-}
-
-// Small balance-over-time chart for an institution card, from daily snapshots.
-function EntitySparkline({ entity, data }: { entity: string; data: { as_of: string; value: number }[] }) {
-  const color = entityHex(entity);
-  const gradId = `spark-${entity.replace(/[^a-z0-9]/gi, '')}`;
-  const first = data[0].value;
-  const last = data[data.length - 1].value;
-  const delta = last - first;
-  const pct = first ? (delta / first) * 100 : 0;
-  const eur = (n: number) => `€${n.toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
   return (
-    <div className="mt-3 -mx-1">
-      <div className="h-12">
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={data} margin={{ top: 2, right: 2, left: 2, bottom: 0 }}>
-            <defs>
-              <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor={color} stopOpacity={0.3} />
-                <stop offset="95%" stopColor={color} stopOpacity={0.02} />
-              </linearGradient>
-            </defs>
-            <YAxis hide domain={['dataMin', 'dataMax']} />
-            <RTooltip
-              cursor={{ stroke: color, strokeOpacity: 0.3 }}
-              contentStyle={{ background: '#171717', border: '1px solid #282828', borderRadius: 8, fontSize: 11, padding: '4px 8px' }}
-              labelStyle={{ color: '#a3a3a3' }}
-              itemStyle={{ color: '#fff' }}
-              formatter={(v: number) => [eur(v), '']}
-              separator=""
-              labelFormatter={(_, p) => p?.[0]?.payload?.as_of ?? ''}
-            />
-            <Area type="monotone" dataKey="value" stroke={color} strokeWidth={1.5} fill={`url(#${gradId})`} dot={false}
-              isAnimationActive animationDuration={800} animationEasing="ease-out" />
-          </AreaChart>
-        </ResponsiveContainer>
+    <main className="tt-today">
+      <div className="tt-main">
+        <div className="tt-headline">
+          <div className="tt-total">
+            <p className="tt-dim">Net worth</p>
+            <h1>{hideBalance ? '••••••' : <>€{whole}<small>,{cents}</small></>}</h1>
+          </div>
+          <dl className="tt-kpis">{kpis}</dl>
+        </div>
+
+        {total <= 0 ? (
+          <div className="tt-veil">
+            <p>Nothing here yet. Import a broker statement to see your net worth.</p>
+            <Link href="/transactions" className="tt-btn">Import transactions</Link>
+          </div>
+        ) : hideBalance ? (
+          <div className="tt-veil">
+            <p>Balances are hidden.</p>
+            <button type="button" className="tt-btn" onClick={toggleHide}>Show balances</button>
+          </div>
+        ) : (
+          <>
+            <Ladder holdings={holdings.map((h) => ({ name: h.entity, value: h.value }))} total={total} monthly={monthlyTotal} />
+            <Trend data={snapshots} />
+          </>
+        )}
+
+        <section className="tt-panels">
+          <div>
+            <h2>Each month{hideBalance ? '' : `, ${euro(monthlyTotal)}`}</h2>
+            {monthlyBuys.length > 0 ? (
+              <>
+                <div className="tt-split" aria-hidden="true">{monthlyBuys.map((b) => <i key={b.name} style={{ flexGrow: b.amount }} />)}</div>
+                <div className="tt-pairs">{monthlyBuys.map((b) => <div key={b.name}><span>{b.name}</span><b>{hideBalance ? '••••' : euro(b.amount)}</b></div>)}</div>
+              </>
+            ) : <p className="tt-note">No monthly amounts set. <Link href="/forecast">Add them in Forecast</Link></p>}
+          </div>
+          <div>
+            <h2>Mortgage{loan && loan.balance > 0 && !hideBalance ? `, ${euro(loan.balance)} at ${loanRate.toLocaleString('pt-PT', { maximumFractionDigits: 2 })}%` : ''}</h2>
+            {loan && loan.balance > 0 && loanMonths && loanFaster ? (
+              <>
+                <div className="tt-loan">
+                  <span>{years(loanMonths)} on schedule</span>
+                  <span style={{ width: `${(loanFaster / loanMonths) * 100}%` }}>{years(loanFaster)} with €{LOAN_EXTRA} extra a month</span>
+                </div>
+                <Link href="/mortgage">Try other amounts</Link>
+              </>
+            ) : <p className="tt-note"><Link href="/mortgage">Add your loan</Link> to see when it ends.</p>}
+          </div>
+        </section>
+
+        <section className="tt-more-figures" aria-label="More figures">
+          <dl className="tt-figures">
+            <div><dt>Yearly return (XIRR)</dt><dd>{xirrRate == null ? 'Not enough data' : `${(xirrRate * 100).toLocaleString('pt-PT', { maximumFractionDigits: 1 })}%`}</dd></div>
+            <div><dt>Safe to withdraw at {swr}%</dt><dd>{money(monthlyWithdrawal)} a month</dd></div>
+            <div><dt>Fees paid</dt><dd>{money(metrics.totalFees)}</dd></div>
+            <div><dt>Operations</dt><dd>{metrics.transactionCount}</dd></div>
+          </dl>
+        </section>
+
+        <section className="tt-report">
+          <h2>Portfolio report</h2>
+          <p className="tt-note">A summary without names, accounts or emails, to paste into an AI assistant.</p>
+          {report && <textarea readOnly value={report} rows={14} aria-label="Portfolio report" />}
+          <div className="tt-actions">
+            <button type="button" className="tt-btn" onClick={() => { setReport(buildReport()); setCopied(false); }}>{report ? 'Create again' : 'Create report'}</button>
+            {report && <button type="button" className="tt-btn is-quiet" onClick={copyReport}>{copied ? 'Copied' : 'Copy'}</button>}
+            {report && <button type="button" className="tt-btn is-quiet" onClick={downloadReport}>Download</button>}
+            <button type="button" className="tt-btn is-quiet" onClick={handleRefresh} disabled={refreshing}>{refreshing ? 'Updating prices' : 'Update prices'}</button>
+            {isDev && <button type="button" className="tt-btn is-quiet" onClick={handleReset} disabled={resetting}>{resetting ? 'Clearing' : 'Clear database (dev)'}</button>}
+          </div>
+        </section>
       </div>
-      <p className={`text-[11px] mt-1 px-1 font-num ${delta >= 0 ? 'text-green-600 dark:text-gain' : 'text-red-500 dark:text-loss'}`}>
-        {delta >= 0 ? '+' : ''}{eur(delta)} ({pct >= 0 ? '+' : ''}{pct.toFixed(1)}%) <span className="text-gray-400 dark:text-ink-faint">since {data[0].as_of}</span>
-      </p>
-    </div>
+
+      <div className="tt-side">
+        <DoNext statementMonths={statementMonths} hasMortgage={!!loan && loan.balance > 0} />
+        <Holdings items={holdings} total={total} hidden={hideBalance} />
+      </div>
+    </main>
   );
 }

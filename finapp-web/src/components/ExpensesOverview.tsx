@@ -103,7 +103,7 @@ export default function ExpensesOverview({ rows, money, hidden }: {
     }
     data.forEach((d) => Object.keys(d).forEach((kk) => { if (kk !== 'month') d[kk] = Math.round(d[kk] as number); }));
 
-    const bars = [...top.map((t) => ({ key: t.label, color: tagColor(t.tag).fg })), { key: 'Other', color: '#6b7280' }];
+    const bars = [...top.map((t) => ({ key: t.label, color: tagColor(t.tag).fg })), { key: 'Other', color: '#6f8c88' }];
 
     // top movers: current vs previous month per tag
     const cur = keys[keys.length - 1], prv = keys[keys.length - 2];
@@ -168,14 +168,14 @@ export default function ExpensesOverview({ rows, money, hidden }: {
           <ResponsiveContainer width="100%" height={280}>
             <ComposedChart data={series} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(212,175,55,0.1)" />
-              <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#6b7280' }} tickLine={false} axisLine={false} />
-              <YAxis tick={{ fontSize: 11, fill: '#6b7280' }} tickLine={false} axisLine={false} width={54} tickFormatter={(v) => `€${(v / 1000).toFixed(0)}k`} />
-              <YAxis yAxisId="r" orientation="right" tick={{ fontSize: 11, fill: '#6b7280' }} tickLine={false} axisLine={false} width={38} tickFormatter={(v) => `${v}%`} />
+              <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#6f8c88' }} tickLine={false} axisLine={false} />
+              <YAxis tick={{ fontSize: 11, fill: '#6f8c88' }} tickLine={false} axisLine={false} width={54} tickFormatter={(v) => `€${(v / 1000).toFixed(0)}k`} />
+              <YAxis yAxisId="r" orientation="right" tick={{ fontSize: 11, fill: '#6f8c88' }} tickLine={false} axisLine={false} width={38} tickFormatter={(v) => `${v}%`} />
               <Tooltip formatter={(v: number, n: string) => (n === 'Savings %' ? `${v}%` : eur0(v))}
-                contentStyle={{ background: '#171717', border: '1px solid #282828', borderRadius: 8, fontSize: 12 }} />
-              <Bar dataKey="exp" name="Expenses" fill="#ff6b6b" radius={[3, 3, 0, 0]} />
-              <Bar dataKey="inc" name="Income" fill="#3ce36a" radius={[3, 3, 0, 0]} />
-              <Line yAxisId="r" type="monotone" dataKey="rate" name="Savings %" stroke="#ffd700" strokeWidth={2} dot={false} />
+                contentStyle={{ background: '#071d20', border: '1px solid #2f5558', borderRadius: 8, fontSize: 12 }} />
+              <Bar dataKey="exp" name="Expenses" fill="#e8705a" radius={[3, 3, 0, 0]} />
+              <Bar dataKey="inc" name="Income" fill="#3fae94" radius={[3, 3, 0, 0]} />
+              <Line yAxisId="r" type="monotone" dataKey="rate" name="Savings %" stroke="#c9a92c" strokeWidth={2} dot={false} />
             </ComposedChart>
           </ResponsiveContainer>
         </div>
@@ -188,10 +188,10 @@ export default function ExpensesOverview({ rows, money, hidden }: {
             <ResponsiveContainer width="100%" height={260}>
               <BarChart data={cat.data} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(212,175,55,0.1)" />
-                <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#6b7280' }} tickLine={false} axisLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: '#6b7280' }} tickLine={false} axisLine={false} width={54} tickFormatter={(v) => `€${(v / 1000).toFixed(0)}k`} />
+                <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#6f8c88' }} tickLine={false} axisLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: '#6f8c88' }} tickLine={false} axisLine={false} width={54} tickFormatter={(v) => `€${(v / 1000).toFixed(0)}k`} />
                 <Tooltip formatter={(v: number) => eur0(v)}
-                  contentStyle={{ background: '#171717', border: '1px solid #282828', borderRadius: 8, fontSize: 12 }} />
+                  contentStyle={{ background: '#071d20', border: '1px solid #2f5558', borderRadius: 8, fontSize: 12 }} />
                 {cat.bars.map((b) => (
                   <Bar key={b.key} dataKey={b.key} stackId="a" fill={b.color} />
                 ))}

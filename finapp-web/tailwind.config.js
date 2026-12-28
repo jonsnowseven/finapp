@@ -7,8 +7,7 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        // Brand accent — remapped at runtime via --brand-* CSS vars so the
-        // whole app re-themes (see globals.css [data-accent]). Default = indigo.
+        // Accent; the values live in globals.css and switch with the theme.
         brand: {
           200: 'rgb(var(--brand-200) / <alpha-value>)',
           300: 'rgb(var(--brand-300) / <alpha-value>)',
@@ -17,37 +16,36 @@ module.exports = {
           600: 'rgb(var(--brand-600) / <alpha-value>)',
           700: 'rgb(var(--brand-700) / <alpha-value>)',
         },
-        // Semantic dark surfaces (tonal layering, not shadows).
-        void: '#0a0a0a',          // app / sidebar background
-        surface: '#171717',       // cards & containers (lifted off void)
-        'surface-2': '#0f0f0f',   // inputs (recessed, darker than card)
-        'surface-3': '#242424',   // hover / elevated
-        line: '#282828',          // neutral 1px borders
-        'line-2': '#393939',      // stronger / active border
-        ink: '#e6e3e1',           // primary text
-        'ink-muted': '#9a9488',   // secondary / warm-gray text
-        'ink-faint': '#6f6a60',   // tertiary / placeholder
-        // Functional
-        gain: '#3ce36a',          // inflow / positive
-        loss: '#ff6b6b',          // outflow / negative
-        info: '#5cb8ff',          // neutral accent (blue)
+        // Dark surfaces (petrol).
+        void: '#0c2a2e',          // page
+        surface: '#12353a',       // cards
+        'surface-2': '#071d20',   // inputs, bars
+        'surface-3': '#1d5355',   // hover
+        line: '#2f5558',
+        'line-2': '#5f8583',
+        ink: '#eaf1e4',
+        'ink-muted': '#a5bdb6',
+        'ink-faint': '#8fa9a5',
+        gain: '#9fe8cf',
+        loss: '#ff9b85',
+        info: '#9ccbe8',
+        // The pages use Tailwind's own greys, indigo, red and green for the light
+        // theme; these remap them to the same palette. 400/500 switch by theme.
+        gray: {
+          50: '#f3f7ee', 100: '#e6ede2', 200: '#d3dfd3', 300: '#b9cbc0',
+          400: 'rgb(var(--gray-400) / <alpha-value>)', 500: 'rgb(var(--gray-500) / <alpha-value>)',
+          600: '#35555a', 700: '#234449', 800: '#16363b', 900: '#0c2a2e',
+        },
+        indigo: { 50: '#e2f3ea', 100: '#d6eee2', 500: '#14806f', 600: '#0f6b5c', 700: '#0b5347' },
+        red: { 500: '#c2402a', 600: '#a93422', 700: '#8c2a1b' },
+        green: { 600: '#0f6b5c', 700: '#0b5347' },
       },
       fontFamily: {
-        sans: ['var(--font-body)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        display: ['var(--font-display)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-mono)', 'ui-monospace', 'monospace'],
         mono: ['var(--font-mono)', 'ui-monospace', 'monospace'],
       },
-      borderRadius: {
-        sm: '0.125rem',
-        DEFAULT: '0.25rem',
-        md: '0.375rem',
-        lg: '0.5rem',
-        xl: '0.75rem',
-        '2xl': '1rem',
-      },
-      letterSpacing: {
-        caps: '0.08em',
-      },
+      // Square corners everywhere; rounded-full is kept for dots.
+      borderRadius: { sm: '0', DEFAULT: '0', md: '0', lg: '0', xl: '0', '2xl': '0' },
     },
   },
   plugins: [],

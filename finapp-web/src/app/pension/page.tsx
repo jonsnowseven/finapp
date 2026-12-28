@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useHideBalance } from '../../lib/useHideBalance';
-import EyeToggle from '../../components/EyeToggle';
 import { reportError } from '../../lib/devError';
 
 interface Scenario {
@@ -73,15 +72,14 @@ export default function PensionPage() {
 
   return (
     <main className="max-w-7xl mx-auto p-6 md:p-8">
-      <div className="flex items-start justify-between mb-8 gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between mb-8 gap-4">
         <div>
           <h2 className="text-2xl font-bold">Retirement Pension (Segurança Social)</h2>
           <p className="text-gray-500 dark:text-gray-400 text-sm">
             Enter the values from your Social Security simulation. Three scenarios: early, personal age, legal age.
           </p>
         </div>
-        <div className="flex items-center gap-2 shrink-0 mt-1">
-          <EyeToggle />
+        <div className="flex flex-wrap items-center gap-2 mt-1 sm:shrink-0">
           <button
             onClick={save} disabled={saving}
             className="px-4 py-2 rounded-xl bg-indigo-600 dark:bg-brand-500 text-white dark:text-black text-sm font-semibold hover:bg-indigo-700 dark:hover:bg-brand-600 transition-colors disabled:opacity-50"
