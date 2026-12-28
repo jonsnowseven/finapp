@@ -128,6 +128,11 @@
 .tt-report textarea { width: 100%; margin: 12px 0; padding: 12px; font: inherit; font-size: 12px; background: transparent; color: inherit; border: 1px solid var(--t-line); }
 .tt-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
 
+/* Mortgage page: reminder that the Euribor is manual; yellow when it needs doing */
+.tt-rate-note { margin-bottom: 16px; padding: 10px 12px; border: 1px solid var(--t-line); font-size: 13px; line-height: 1.45; }
+.tt-rate-note p + p { margin-top: 6px; }
+.tt-rate-note.is-due { background: var(--t-do); color: var(--t-on-do); border-color: var(--t-do); }
+
 /* Settings page */
 .tt-settings { max-width: 640px; margin: 0 auto; padding: 20px 16px 40px; color: var(--t-ink); }
 .tt-settings h1 { font-size: 26px; font-weight: 700; margin-bottom: 12px; }

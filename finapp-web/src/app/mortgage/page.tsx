@@ -6,6 +6,7 @@ import { useHideBalance } from '../../lib/useHideBalance';
 import InfoTooltip from '../../components/Tooltip';
 import { TENORS, type Tenor } from '../../lib/euribor';
 import { reportError } from '../../lib/devError';
+import { impliedRate } from '../../lib/loan';
 
 interface Mortgage {
   balance: number;        // outstanding principal (€)
@@ -136,6 +137,13 @@ export default function MortgagePage() {
   const currentPayment = m.payment > 0 ? m.payment : annuity(m.balance, effRate, m.remainingMonths);
   const delta = projectedPayment != null ? projectedPayment - currentPayment : null;
 
+  // The Euribor is typed in by hand (the bank PDF does not carry it), so flag it
+  // when the revision month has come, or when it can't explain the payment.
+  const fitRate = impliedRate(m.balance, m.payment, m.remainingMonths);
+  const fitEuribor = fitRate != null ? fitRate - m.spread : null;
+  const rateMismatch = fitEuribor != null && Math.abs(fitEuribor - m.annualPct) >= 0.05;
+  const revisionDue = !!reset && reset <= ym(new Date());
+
   // Amortization at the effective rate (Euribor + spread) + payment.
   const amort = useMemo(() => {
     const r = effRate / 1200;
@@ -237,6 +245,13 @@ export default function MortgagePage() {
 
       {/* Inputs */}
       <div className="bg-white dark:bg-surface p-4 rounded-2xl border border-gray-200 dark:border-line mb-6">
+        <div role="note" className={`tt-rate-note ${rateMismatch || revisionDue ? 'is-due' : ''}`}>
+          <p><strong>Update the Euribor by hand.</strong> Importing the Santander PDF doesn&apos;t change it. Enter the new rate after each revision, then set the next revision month.</p>
+          {revisionDue && <p>Your {monthName(reset)} revision is due. Check the new rate with your bank.</p>}
+          {rateMismatch && (hidden
+            ? <p>The Euribor entered here doesn&apos;t match your payment. Check it with your bank.</p>
+            : <p>Your payment of {money(m.payment)} fits a Euribor of about {fitEuribor!.toFixed(3)}%, not {m.annualPct.toFixed(3)}%. Check it with your bank.</p>)}
+        </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <Field label="Outstanding balance (€)"><div className={hidden ? 'blur-sm select-none pointer-events-none' : ''}><NumInput value={m.balance} step={1000} onChange={(v) => update('balance', v)} /></div></Field>
           <Field label="Current Euribor (%)"><NumInput value={m.annualPct} step={0.01} onChange={(v) => update('annualPct', v)} /></Field>

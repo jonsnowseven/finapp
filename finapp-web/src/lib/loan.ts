@@ -13,3 +13,16 @@ export function payoffMonths(balance: number, annualPct: number, payment: number
   if (payment <= balance * r) return null;
   return Math.ceil(-Math.log(1 - (balance * r) / payment) / Math.log(1 + r) - 1e-9);
 }
+
+// Annual rate (%) at which `balance` over `months` costs `payment` a month;
+// null if no rate from 0 to 20% fits.
+export function impliedRate(balance: number, payment: number, months: number): number | null {
+  if (!(balance > 0 && payment > 0 && months > 0)) return null;
+  let lo = 0, hi = 20;
+  if (payment < annuity(balance, lo, months) || payment > annuity(balance, hi, months)) return null;
+  for (let i = 0; i < 60; i++) {
+    const mid = (lo + hi) / 2;
+    if (annuity(balance, mid, months) < payment) lo = mid; else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
