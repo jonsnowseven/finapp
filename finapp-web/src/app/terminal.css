@@ -18,8 +18,8 @@
 .tt-tools { display: flex; align-items: center; }
 .tt-tools button { min-width: 44px; min-height: 44px; display: grid; place-items: center; background: none; border: 0; color: inherit; }
 .tt-tools button:hover { color: var(--t-accent); background: none; }
-.tt-nav { position: fixed; inset: auto 0 0; z-index: 40; background: var(--t-bar); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding-bottom: env(safe-area-inset-bottom, 0px); }
-.tt-nav a { min-height: 54px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--t-on-bar); }
+.tt-nav { position: fixed; inset: auto 0 0; z-index: 40; background: var(--t-bar); display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.tt-nav a { min-height: 54px; display: flex; align-items: center; justify-content: center; font-size: clamp(10px, 3.1vw, 12px); letter-spacing: -0.02em; color: var(--t-on-bar); }
 .tt-nav a[aria-current] { background: var(--t-tab); color: var(--t-on-tab); font-weight: 800; }
 .tt-sub { display: flex; gap: 20px; overflow-x: auto; scrollbar-width: none; padding: 0 16px; border-bottom: 1px solid var(--t-line); font-size: 13px; }
 .tt-sub a { flex: none; min-height: 44px; display: flex; align-items: center; color: var(--t-dim); border-bottom: 3px solid transparent; }
@@ -142,7 +142,7 @@
   .tt-tools button:hover { color: var(--t-tab); }
   .tt-tools { align-items: center; }
   .tt-nav { position: static; display: flex; padding: 0; }
-  .tt-nav a { min-height: 52px; padding: 0 20px; font-size: 14px; }
+  .tt-nav a { min-height: 52px; padding: 0 20px; font-size: 14px; letter-spacing: 0; }
   .tt-nav a:hover:not([aria-current]) { color: var(--t-tab); }
   .tt-body { padding-bottom: 0; }
   .tt-sub { padding-inline: 24px; }
